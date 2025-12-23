@@ -1,0 +1,140 @@
+package com.ecommerce.service.impl;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+
+import com.ecommerce.exception.ResourceNotFoundException;
+import com.ecommerce.model.dto.CartItemResponse;
+import com.ecommerce.model.dto.CartRequest;
+import com.ecommerce.model.dto.CartResponse;
+import com.ecommerce.model.entity.Cart;
+import com.ecommerce.model.entity.CartItem;
+import com.ecommerce.model.entity.Product;
+import com.ecommerce.model.entity.User;
+import com.ecommerce.repository.CartItemRepository;
+import com.ecommerce.repository.CartRepository;
+import com.ecommerce.repository.ProductRepository;
+import com.ecommerce.repository.UserRepository;
+import com.ecommerce.service.interfaces.CartService;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class CartServiceImpl implements CartService {
+
+    private final CartRepository cartRepository;
+    private final CartItemRepository cartItemRepository;
+    private final ProductRepository productRepository;
+    private final UserRepository userRepository;
+
+    @Override
+    public CartResponse addToCart(CartRequest request) {
+
+        User user = userRepository.findById(request.getUserId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        Product product = productRepository.findById(request.getProductId())
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
+
+        Cart cart = cartRepository.findByUserUserIdAndActiveTrue(user.getUserId())
+                .orElseGet(() -> {
+                    Cart newCart = new Cart();
+                    newCart.setUser(user);
+                    newCart.setActive(true);
+                    newCart.setCreatedDate(LocalDateTime.now());
+                    return cartRepository.save(newCart);
+                });
+
+        CartItem cartItem = cartItemRepository
+                .findByCartCartIdAndProductProductId(cart.getCartId(), product.getProductId())
+                .orElseGet(() -> {
+                    CartItem item = new CartItem();
+                    item.setCart(cart);
+                    item.setProduct(product);
+                    item.setPriceAtAddTime(product.getPrice());
+                    item.setQuantity(0);
+                    item.setCreatedDate(LocalDateTime.now());
+                    return item;
+                });
+
+        cartItem.setQuantity(cartItem.getQuantity() + request.getQuantity());
+        cartItem.setTotalPrice(
+                cartItem.getPriceAtAddTime().multiply(BigDecimal.valueOf(cartItem.getQuantity()))
+        );
+        cartItem.setUpdatedDate(LocalDateTime.now());
+        cartItemRepository.save(cartItem);
+
+        cart.setTotalItems(
+                cart.getCartItems().stream().mapToInt(CartItem::getQuantity).sum()
+        );
+        cart.setTotalPrice(
+                cart.getCartItems().stream()
+                        .map(CartItem::getTotalPrice)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add)
+        );
+        cart.setUpdatedDate(LocalDateTime.now());
+
+        cartRepository.save(cart);
+
+        return mapToResponse(cart);
+    }
+
+    @Override
+    public CartResponse getActiveCart(Long userId) {
+
+        Cart cart = cartRepository.findByUserUserIdAndActiveTrue(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Active cart not found"));
+
+        return mapToResponse(cart);
+    }
+
+    @Override
+    public void removeItem(Long cartItemId) {
+
+        CartItem item = cartItemRepository.findById(cartItemId)
+                .orElseThrow(() -> new ResourceNotFoundException("Cart item not found"));
+
+        cartItemRepository.delete(item);
+    }
+
+    @Override
+    public void clearCart(Long userId) {
+
+        Cart cart = cartRepository.findByUserUserIdAndActiveTrue(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Cart not found"));
+
+        cart.getCartItems().clear();
+        cart.setTotalItems(0);
+        cart.setTotalPrice(BigDecimal.ZERO);
+        cartRepository.save(cart);
+    }
+
+    private CartResponse mapToResponse(Cart cart) {
+
+        CartResponse response = new CartResponse();
+        response.setCartId(cart.getCartId());
+        response.setUserId(cart.getUser().getUserId());
+        response.setActive(cart.isActive());
+        response.setTotalItems(cart.getTotalItems());
+        response.setTotalPrice(cart.getTotalPrice());
+
+        response.setItems(
+                cart.getCartItems().stream().map(item -> {
+                    CartItemResponse r = new CartItemResponse();
+                    r.setCartItemId(item.getCartItemId());
+                    r.setProductId(item.getProduct().getProductId());
+                    r.setProductName(item.getProduct().getProductName());
+                    r.setPriceAtAddTime(item.getPriceAtAddTime());
+                    r.setQuantity(item.getQuantity());
+                    r.setTotalPrice(item.getTotalPrice());
+                    return r;
+                }).collect(Collectors.toList())
+        );
+
+        return response;
+    }
+}

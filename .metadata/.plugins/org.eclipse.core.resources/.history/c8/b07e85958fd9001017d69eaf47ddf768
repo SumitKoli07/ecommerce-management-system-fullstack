@@ -1,0 +1,106 @@
+package com.ecommerce.service.impl;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+
+import com.ecommerce.exception.ResourceNotFoundException;
+import com.ecommerce.model.dto.AddressRequest;
+import com.ecommerce.model.dto.AddressResponse;
+import com.ecommerce.model.entity.Address;
+import com.ecommerce.model.entity.User;
+import com.ecommerce.repository.AddressRepository;
+import com.ecommerce.repository.UserRepository;
+import com.ecommerce.service.interfaces.AddressService;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class AddressServiceImpl implements AddressService {
+
+    private final AddressRepository addressRepository;
+    private final UserRepository userRepository;
+
+    @Override
+    public AddressResponse createAddress(AddressRequest request) {
+
+        User user = userRepository.findById(request.getUserId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        // if default address → unset previous default
+        if (request.isDefaultAddress()) {
+            addressRepository.findByUser_UserId(user.getUserId())
+                    .forEach(addr -> {
+                        addr.setDefaultAddress(false);
+                        addressRepository.save(addr);
+                    });
+        }
+
+        Address address = new Address();
+        address.setUser(user);
+        address.setFullName(request.getFullName());
+        address.setPhoneNumber(request.getPhoneNumber());
+        address.setAddressLine1(request.getAddressLine1());
+        address.setAddressLine2(request.getAddressLine2());
+        address.setCity(request.getCity());
+        address.setState(request.getState());
+        address.setPincode(request.getPincode());
+        address.setCountry(request.getCountry());
+        address.setAddressType(request.getAddressType());
+        address.setDefaultAddress(request.isDefaultAddress());
+        address.setCreatedDate(LocalDateTime.now());
+
+        return mapToResponse(addressRepository.save(address));
+    }
+
+    @Override
+    public List<AddressResponse> getAddressesByUser(Long userId) {
+
+        return addressRepository.findByUser_UserId(userId)
+                .stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public AddressResponse getAddressById(Long addressId) {
+
+        Address address = addressRepository.findById(addressId)
+                .orElseThrow(() -> new ResourceNotFoundException("Address not found"));
+
+        return mapToResponse(address);
+    }
+
+    @Override
+    public void deleteAddress(Long addressId) {
+
+        Address address = addressRepository.findById(addressId)
+                .orElseThrow(() -> new ResourceNotFoundException("Address not found"));
+
+        addressRepository.delete(address);
+    }
+
+    private AddressResponse mapToResponse(Address address) {
+
+        AddressResponse response = new AddressResponse();
+        response.setAddressId(address.getAddressId());
+        response.setUserId(address.getUser().getUserId());
+        response.setFullName(address.getFullName());
+        response.setPhoneNumber(address.getPhoneNumber());
+        response.setAddressLine1(address.getAddressLine1());
+        response.setAddressLine2(address.getAddressLine2());
+        response.setCity(address.getCity());
+        response.setState(address.getState());
+        response.setPincode(address.getPincode());
+        response.setCountry(address.getCountry());
+        response.setAddressType(address.getAddressType());
+        response.setDefaultAddress(address.isDefaultAddress());
+        response.setCreatedDate(address.getCreatedDate());
+        response.setUpdatedDate(address.getUpdatedDate());
+
+        return response;
+    }
+}

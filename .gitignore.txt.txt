@@ -1,0 +1,37 @@
+# =====================
+# React / Node (Frontend)
+# =====================
+ecommerce-frontend/node_modules/
+ecommerce-frontend/build/
+ecommerce-frontend/.env
+
+# =====================
+# Java / Maven (Backend)
+# =====================
+EcommerceBackend/target/
+EcommerceBackend/bin/
+*.log
+
+# =====================
+# STS / Eclipse
+# =====================
+.classpath
+.project
+.settings/
+
+# =====================
+# VS Code
+# =====================
+.vscode/
+
+# =====================
+# IntelliJ (just in case)
+# =====================
+.idea/
+*.iml
+
+# =====================
+# OS files
+# =====================
+.DS_Store
+Thumbs.db

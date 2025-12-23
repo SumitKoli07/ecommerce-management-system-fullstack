@@ -1,0 +1,19 @@
+package com.ecommerce.service.interfaces;
+
+import java.util.List;
+
+import com.ecommerce.model.dto.CategoryRequest;
+import com.ecommerce.model.dto.CategoryResponse;
+
+public interface CategoryService {
+
+    CategoryResponse createCategory(CategoryRequest request);
+
+    CategoryResponse updateCategory(Long id, CategoryRequest request);
+
+    CategoryResponse getCategoryById(Long id);
+
+    List<CategoryResponse> getAllCategories();
+
+    void deleteCategory(Long id);
+}

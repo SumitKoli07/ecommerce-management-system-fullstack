@@ -1,0 +1,42 @@
+src/
+├── api/
+│   ├── axiosInstance.js
+│   ├── authApi.js
+│   ├── productApi.js
+│   ├── categoryApi.js
+│   ├── cartApi.js
+│   ├── orderApi.js
+│   ├── paymentApi.js
+│   └── reviewApi.js
+│
+├── auth/
+│   ├── AuthContext.js
+│   └── PrivateRoute.js
+│
+├── pages/
+│   ├── auth/
+│   │   ├── Login.js
+│   │   └── Register.js
+│   │
+│   ├── home/
+│   │   └── Home.js
+│   │
+│   ├── product/
+│   │   └── Products.js
+│   │
+│   ├── cart/
+│   │   └── Cart.js
+│   │
+│   └── order/
+│       └── Orders.js
+│
+├── components/
+│   └── common/
+│       └── Navbar.js
+│
+├── config/
+│   └── env.js
+│
+├── App.js
+├── index.js
+└── index.css
