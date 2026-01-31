@@ -35,3 +35,6 @@ EcommerceBackend/bin/
 # =====================
 .DS_Store
 Thumbs.db
+
+.metadata/
+Servers/
